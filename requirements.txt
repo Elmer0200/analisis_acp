@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+pymysql
+python-dotenv
+PyJWT
+pydantic
+numpy
+pandas
+scikit-learn

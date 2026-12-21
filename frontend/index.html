@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema Estadístico ACP | API REST</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              900: '#1e3a8a',
+            },
+          },
+        },
+      },
+    };
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- ==================== BARRA SUPERIOR ==================== -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="bg-brand-600 text-white font-extrabold px-2.5 py-1.5 rounded-xl text-sm">
+          ACP
+        </div>
+        <div>
+          <span class="font-bold text-slate-900 text-base sm:text-lg">Análisis Multivariado</span>
+          <span class="hidden sm:inline text-xs text-slate-500 ml-2">Componentes Principales</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <a href="/docs" target="_blank" class="text-xs sm:text-sm font-medium text-slate-600 hover:text-brand-600 px-3 py-1.5 rounded-lg border border-slate-200 hover:border-brand-300 transition">
+          Swagger /docs
+        </a>
+        <div id="user-badge" class="hidden items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-xl text-xs sm:text-sm">
+          <span id="badge-email" class="font-semibold text-slate-800"></span>
+          <span id="badge-rol" class="px-2 py-0.5 rounded-full text-xs font-bold bg-brand-100 text-brand-700"></span>
+        </div>
+        <button id="btn-logout" onclick="cerrarSesion()" class="hidden bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-semibold px-3.5 py-1.5 rounded-xl transition">
+          Salir
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== ALERTA GLOBAL ==================== -->
+  <div id="alerta-global" class="hidden max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 mt-4">
+    <div id="alerta-box" class="p-4 rounded-xl border text-sm flex items-start justify-between gap-4">
+      <div>
+        <p id="alerta-titulo" class="font-bold"></p>
+        <ul id="alerta-lista" class="list-disc list-inside mt-1 text-xs space-y-0.5"></ul>
+      </div>
+      <button onclick="ocultarAlerta()" class="text-xs font-bold opacity-70 hover:opacity-100">Cerrar</button>
+    </div>
+  </div>
+
+  <!-- ==================== VISTA 1: LOGIN ==================== -->
+  <main id="vista-login" class="flex-1 flex items-center justify-center px-4 py-12">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-lg border border-slate-200 p-8">
+      <div class="mb-6">
+        <span class="inline-block text-xs font-semibold px-3 py-1 rounded-full bg-brand-50 text-brand-700 border border-brand-200 mb-3">
+          Autenticación JWT
+        </span>
+        <h1 class="text-2xl font-extrabold text-slate-900">Iniciar Sesión</h1>
+        <p class="text-sm text-slate-500 mt-1">
+          Ingresa tus credenciales para acceder al servicio de Análisis de Componentes Principales.
+        </p>
+      </div>
+
+      <form id="form-login" class="space-y-4">
+        <div>
+          <label for="login-email" class="block text-sm font-medium text-slate-700 mb-1">Correo electrónico</label>
+          <input id="login-email" type="email" required placeholder="admin@prueba.edu.pe"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none text-sm" />
+        </div>
+
+        <div>
+          <label for="login-psw" class="block text-sm font-medium text-slate-700 mb-1">Contraseña</label>
+          <input id="login-psw" type="password" required placeholder="••••••••"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none text-sm" />
+        </div>
+
+        <button type="submit" id="btn-login"
+          class="w-full bg-brand-600 hover:bg-brand-700 text-white font-semibold py-3 rounded-xl shadow-sm transition">
+          Ingresar al Sistema
+        </button>
+      </form>
+
+      <div class="mt-6 pt-5 border-t border-slate-100 text-xs text-slate-500 space-y-1">
+        <p class="font-semibold text-slate-700">Cuentas de prueba rápidas:</p>
+        <div class="flex flex-wrap gap-2 pt-1">
+          <button type="button" onclick="autocompletarLogin('admin@prueba.edu.pe', '12345')"
+            class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium">
+            Admin (admin@prueba.edu.pe)
+          </button>
+          <button type="button" onclick="autocompletarLogin('quispeponce@unap.edu.pe', '250482')"
+            class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium">
+            Usuario (quispeponce@unap.edu.pe)
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== VISTA 2: PANEL PRINCIPAL ==================== -->
+  <section id="vista-app" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+
+    <!-- Pestañas de navegación -->
+    <div class="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+      <button id="tab-btn-acp" onclick="cambiarTab('acp')"
+        class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-brand-600 text-white">
+        1. Ejecutar ACP
+      </button>
+      <button id="tab-btn-historial" onclick="cambiarTab('historial')"
+        class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50">
+        2. Historial de Análisis
+      </button>
+      <button id="tab-btn-usuarios" onclick="cambiarTab('usuarios')"
+        class="hidden tab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50">
+        3. Gestión de Usuarios (Admin)
+      </button>
+    </div>
+
+    <!-- ========== TAB A: EJECUTAR ACP ========== -->
+    <div id="tab-acp" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Formulario de entrada -->
+      <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-bold text-slate-900">Datos de Entrada (ACP)</h2>
+          <div class="flex gap-1.5">
+            <button type="button" onclick="cargarEjemploFincas()"
+              class="text-xs px-2.5 py-1 rounded-lg bg-brand-50 text-brand-700 hover:bg-brand-100 font-semibold">
+              Ej. Fincas
+            </button>
+            <button type="button" onclick="cargarEjemploEstudiantes()"
+              class="text-xs px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 font-semibold">
+              Ej. Notas
+            </button>
+          </div>
+        </div>
+
+        <form id="form-acp" class="space-y-4">
+          <div>
+            <label for="acp-titulo" class="block text-xs font-semibold text-slate-700 mb-1">Título del análisis</label>
+            <input id="acp-titulo" type="text" required value="Análisis ACP de Fincas"
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="acp-componentes" class="block text-xs font-semibold text-slate-700 mb-1">N.º Componentes</label>
+              <input id="acp-componentes" type="number" min="1" max="50" value="2"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+            </div>
+            <div class="flex items-end pb-2">
+              <label class="inline-flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+                <input id="acp-estandarizar" type="checkbox" checked class="rounded border-slate-300 text-brand-600 focus:ring-brand-500" />
+                <span>Estandarizar variables</span>
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between items-center mb-1">
+              <label for="acp-json" class="block text-xs font-semibold text-slate-700">Observaciones (JSON)</label>
+              <button type="button" onclick="cargarEjemploError()"
+                class="text-[11px] text-rose-600 hover:underline font-medium">
+                Probar dato inválido
+              </button>
+            </div>
+            <textarea id="acp-json" rows="12" required
+              class="w-full p-3 rounded-xl border border-slate-300 font-mono text-xs bg-slate-50 focus:bg-white focus:ring-2 focus:ring-brand-500 outline-none"></textarea>
+          </div>
+
+          <button type="submit" id="btn-ejecutar-acp"
+            class="w-full bg-brand-600 hover:bg-brand-700 text-white font-semibold py-2.5 px-4 rounded-xl shadow-sm transition">
+            Ejecutar Cálculo ACP
+          </button>
+        </form>
+      </div>
+
+      <!-- Panel de resultados -->
+      <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <h2 class="text-lg font-bold text-slate-900">Resultados del Análisis</h2>
+          <span id="res-id-badge" class="hidden text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200"></span>
+        </div>
+
+        <div id="resultados-vacio" class="py-16 text-center text-sm text-slate-400">
+          Ejecuta un análisis ACP para visualizar varianza explicada, autovalores, cargas y coordenadas (scores).
+        </div>
+
+        <div id="resultados-contenido" class="hidden space-y-6">
+          <!-- Conclusión -->
+          <div class="p-4 rounded-xl bg-brand-50 border border-brand-200 text-sm text-brand-900">
+            <p class="font-bold text-xs uppercase tracking-wider text-brand-700 mb-1">Conclusión Estadística</p>
+            <p id="res-conclusion"></p>
+          </div>
+
+          <!-- Métricas resumen -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="res-cards"></div>
+
+          <!-- Tabla Varianza y Autovalores -->
+          <div>
+            <h3 class="text-sm font-bold text-slate-800 mb-2">Varianza Explicada y Autovalores</h3>
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+              <table class="min-w-full text-xs text-left" id="tabla-varianza"></table>
+            </div>
+          </div>
+
+          <!-- Tabla Cargas -->
+          <div>
+            <h3 class="text-sm font-bold text-slate-800 mb-2">Cargas de las Variables (Loadings)</h3>
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+              <table class="min-w-full text-xs text-left" id="tabla-cargas"></table>
+            </div>
+          </div>
+
+          <!-- Tabla Scores -->
+          <div>
+            <h3 class="text-sm font-bold text-slate-800 mb-2">Coordenadas de Observaciones (Scores)</h3>
+            <div class="overflow-x-auto border border-slate-200 rounded-xl max-h-64">
+              <table class="min-w-full text-xs text-left" id="tabla-scores"></table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== TAB B: HISTORIAL ========== -->
+    <div id="tab-historial" class="hidden bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Historial de Análisis ACP</h2>
+          <p id="historial-subtitulo" class="text-xs text-slate-500"></p>
+        </div>
+        <button onclick="cargarHistorial()" class="text-xs font-semibold px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700">
+          Actualizar lista
+        </button>
+      </div>
+
+      <div class="overflow-x-auto border border-slate-200 rounded-xl">
+        <table class="min-w-full text-xs text-left">
+          <thead class="bg-slate-100 text-slate-700 uppercase">
+            <tr>
+              <th class="px-4 py-3">ID</th>
+              <th class="px-4 py-3">Título</th>
+              <th class="px-4 py-3">Usuario</th>
+              <th class="px-4 py-3">Fecha</th>
+              <th class="px-4 py-3">Varianza Acum.</th>
+              <th class="px-4 py-3">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-historial" class="divide-y divide-slate-200"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ========== TAB C: GESTIÓN DE USUARIOS (ADMIN) ========== -->
+    <div id="tab-usuarios" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+        <h2 class="text-lg font-bold text-slate-900">Registrar Usuario</h2>
+        <form id="form-nuevo-usuario" class="space-y-3">
+          <input id="usr-username" type="text" required placeholder="Nombre de usuario (ej. analista1)"
+            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+          <input id="usr-email" type="email" required placeholder="Correo electrónico"
+            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+          <input id="usr-nombres" type="text" required placeholder="Nombres"
+            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+          <input id="usr-apellidos" type="text" required placeholder="Apellidos"
+            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+          <input id="usr-psw" type="password" required placeholder="Contraseña (mín. 4 caracteres)"
+            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+          <select id="usr-rol" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+            <option value="Usuario">Usuario</option>
+            <option value="Administrador">Administrador</option>
+          </select>
+          <button type="submit" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-semibold py-2.5 rounded-xl text-sm">
+            Crear Usuario
+          </button>
+        </form>
+      </div>
+
+      <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-bold text-slate-900">Usuarios del Sistema</h2>
+          <button onclick="cargarUsuarios()" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200">
+            Recargar
+          </button>
+        </div>
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="min-w-full text-xs text-left">
+            <thead class="bg-slate-100 text-slate-700 uppercase">
+              <tr>
+                <th class="px-3 py-2.5">ID</th>
+                <th class="px-3 py-2.5">Usuario</th>
+                <th class="px-3 py-2.5">Correo</th>
+                <th class="px-3 py-2.5">Nombre Completo</th>
+                <th class="px-3 py-2.5">Rol</th>
+                <th class="px-3 py-2.5">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-usuarios" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="border-t border-slate-200 bg-white py-4 text-center text-xs text-slate-500">
+    API REST para Análisis Multivariado (ACP) — FastAPI + MySQL + JWT
+  </footer>
+
+  <!-- ==================== LÓGICA DE CONSUMO HTTP ==================== -->
+  <script>
+    // Si se abre desde la misma URL de Render o localhost, usa el mismo origen
+    const API_BASE = window.location.origin.startsWith('http') ? window.location.origin : 'http://127.0.0.1:8000';
+
+    let tokenJWT = localStorage.getItem('acp_token') || '';
+    let usuarioActual = JSON.parse(localStorage.getItem('acp_usuario') || 'null');
+    let cacheHistorial = [];
+
+    // --- Ejemplos de datos ---
+    const EJEMPLO_FINCAS = [
+      { id: "Finca_A", variables: { ph: 6.5, materia_organica: 4.2, humedad: 28.0, rendimiento: 1850 } },
+      { id: "Finca_B", variables: { ph: 5.8, materia_organica: 2.1, humedad: 19.5, rendimiento: 1120 } },
+      { id: "Finca_C", variables: { ph: 7.1, materia_organica: 4.8, humedad: 31.0, rendimiento: 2100 } },
+      { id: "Finca_D", variables: { ph: 6.0, materia_organica: 2.5, humedad: 21.0, rendimiento: 1290 } },
+      { id: "Finca_E", variables: { ph: 6.8, materia_organica: 4.5, humedad: 29.5, rendimiento: 1960 } }
+    ];
+
+    const EJEMPLO_ESTUDIANTES = [
+      { id: "Est_01", variables: { matematicas: 18, estadistica: 17, programacion: 19, redaccion: 13 } },
+      { id: "Est_02", variables: { matematicas: 11, estadistica: 12, programacion: 10, redaccion: 18 } },
+      { id: "Est_03", variables: { matematicas: 16, estadistica: 16, programacion: 15, redaccion: 16 } },
+      { id: "Est_04", variables: { matematicas: 19, estadistica: 18, programacion: 18, redaccion: 14 } }
+    ];
+
+    function cargarEjemploFincas() {
+      document.getElementById('acp-titulo').value = 'Análisis ACP de Fincas';
+      document.getElementById('acp-componentes').value = 2;
+      document.getElementById('acp-json').value = JSON.stringify(EJEMPLO_FINCAS, null, 2);
+    }
+
+    function cargarEjemploEstudiantes() {
+      document.getElementById('acp-titulo').value = 'Análisis ACP Rendimiento Estudiantil';
+      document.getElementById('acp-componentes').value = 2;
+      document.getElementById('acp-json').value = JSON.stringify(EJEMPLO_ESTUDIANTES, null, 2);
+    }
+
+    function cargarEjemploError() {
+      document.getElementById('acp-titulo').value = 'Prueba de Validación Inválida';
+      document.getElementById('acp-json').value = JSON.stringify([
+        { id: "Fila_1", variables: { var1: 10 } }
+      ], null, 2);
+    }
+
+    // --- Alertas ---
+    function mostrarAlerta(tipo, titulo, errores = []) {
+      const contenedor = document.getElementById('alerta-global');
+      const box = document.getElementById('alerta-box');
+      const tituloEl = document.getElementById('alerta-titulo');
+      const listaEl = document.getElementById('alerta-lista');
+
+      contenedor.classList.remove('hidden');
+      listaEl.innerHTML = '';
+
+      if (tipo === 'success') {
+        box.className = 'p-4 rounded-xl border text-sm flex items-start justify-between gap-4 bg-emerald-50 border-emerald-200 text-emerald-800';
+      } else {
+        box.className = 'p-4 rounded-xl border text-sm flex items-start justify-between gap-4 bg-rose-50 border-rose-200 text-rose-800';
+      }
+
+      tituloEl.textContent = titulo;
+      errores.forEach(err => {
+        const li = document.createElement('li');
+        li.textContent = `${err.campo ? `[${err.campo}] ` : ''}${err.detalle}`;
+        listaEl.appendChild(li);
+      });
+    }
+
+    function ocultarAlerta() {
+      document.getElementById('alerta-global').classList.add('hidden');
+    }
+
+    // --- Helper HTTP con JWT ---
+    async function apiFetch(ruta, opciones = {}) {
+      const headers = { 'Content-Type': 'application/json', ...(opciones.headers || {}) };
+      if (tokenJWT) {
+        headers['Authorization'] = `Bearer ${tokenJWT}`;
+      }
+
+      const resp = await fetch(`${API_BASE}${ruta}`, { ...opciones, headers });
+      const data = await resp.json();
+
+      if (resp.status === 401 && ruta !== '/login') {
+        cerrarSesion();
+        mostrarAlerta('error', data.mensaje || 'Sesión expirada', data.errores || []);
+        throw new Error('No autorizado');
+      }
+
+      if (!resp.ok || data.estado === 'error') {
+        mostrarAlerta('error', data.mensaje || 'Error en la solicitud', data.errores || []);
+        throw new Error(data.mensaje || 'Error HTTP');
+      }
+
+      return data;
+    }
+
+    // --- Login y Sesión ---
+    function autocompletarLogin(email, psw) {
+      document.getElementById('login-email').value = email;
+      document.getElementById('login-psw').value = psw;
+    }
+
+    document.getElementById('form-login').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      ocultarAlerta();
+      const email = document.getElementById('login-email').value.trim();
+      const psw = document.getElementById('login-psw').value;
+
+      try {
+        const data = await apiFetch('/login', {
+          method: 'POST',
+          body: JSON.stringify({ email, psw }),
+        });
+
+        tokenJWT = data.resultados.access_token;
+        usuarioActual = data.resultados.usuario;
+        localStorage.setItem('acp_token', tokenJWT);
+        localStorage.setItem('acp_usuario', JSON.stringify(usuarioActual));
+
+        iniciarInterfazAutenticada();
+        mostrarAlerta('success', `Bienvenido, ${usuarioActual.Nombres} (${usuarioActual.rol})`);
+      } catch (_) {}
+    });
+
+    function cerrarSesion() {
+      tokenJWT = '';
+      usuarioActual = null;
+      localStorage.removeItem('acp_token');
+      localStorage.removeItem('acp_usuario');
+
+      document.getElementById('vista-login').classList.remove('hidden');
+      document.getElementById('vista-app').classList.add('hidden');
+      document.getElementById('user-badge').classList.add('hidden');
+      document.getElementById('btn-logout').classList.add('hidden');
+      document.getElementById('tab-btn-usuarios').classList.add('hidden');
+    }
+
+    function iniciarInterfazAutenticada() {
+      document.getElementById('vista-login').classList.add('hidden');
+      document.getElementById('vista-app').classList.remove('hidden');
+
+      const badge = document.getElementById('user-badge');
+      badge.classList.remove('hidden');
+      badge.classList.add('flex');
+      document.getElementById('badge-email').textContent = usuarioActual.email;
+      document.getElementById('badge-rol').textContent = usuarioActual.rol;
+      document.getElementById('btn-logout').classList.remove('hidden');
+
+      if (usuarioActual.rol === 'Administrador') {
+        document.getElementById('tab-btn-usuarios').classList.remove('hidden');
+      } else {
+        document.getElementById('tab-btn-usuarios').classList.add('hidden');
+      }
+
+      cambiarTab('acp');
+    }
+
+    function cambiarTab(nombre) {
+      ocultarAlerta();
+      ['acp', 'historial', 'usuarios'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.add('hidden');
+        const btn = document.getElementById(`tab-btn-${t}`);
+        if (btn) {
+          btn.className = 'tab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50';
+        }
+      });
+
+      document.getElementById(`tab-${nombre}`).classList.remove('hidden');
+      const activoBtn = document.getElementById(`tab-btn-${nombre}`);
+      if (activoBtn) {
+        activoBtn.className = 'tab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-brand-600 text-white';
+      }
+
+      if (nombre === 'historial') cargarHistorial();
+      if (nombre === 'usuarios' && usuarioActual?.rol === 'Administrador') cargarUsuarios();
+    }
+
+    // --- Ejecutar ACP ---
+    document.getElementById('form-acp').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      ocultarAlerta();
+
+      const titulo = document.getElementById('acp-titulo').value.trim();
+      const compVal = document.getElementById('acp-componentes').value;
+      const n_componentes = compVal ? parseInt(compVal, 10) : null;
+      const estandarizar = document.getElementById('acp-estandarizar').checked;
+
+      let observaciones;
+      try {
+        observaciones = JSON.parse(document.getElementById('acp-json').value);
+      } catch (err) {
+        mostrarAlerta('error', 'El formato JSON de observaciones no es válido', [
+          { campo: 'observaciones', detalle: err.message }
+        ]);
+        return;
+      }
+
+      try {
+        const data = await apiFetch('/api/acp/calcular', {
+          method: 'POST',
+          body: JSON.stringify({ titulo, n_componentes, estandarizar, observaciones }),
+        });
+
+        renderizarResultadosACP(data.resultados.acp, data.resultados.id_analisis);
+        mostrarAlerta('success', data.mensaje);
+      } catch (_) {}
+    });
+
+    function renderizarResultadosACP(acp, idAnalisis = null) {
+      document.getElementById('resultados-vacio').classList.add('hidden');
+      document.getElementById('resultados-contenido').classList.remove('hidden');
+
+      const badge = document.getElementById('res-id-badge');
+      if (idAnalisis) {
+        badge.textContent = `Registro BD #${idAnalisis}`;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      document.getElementById('res-conclusion').textContent = acp.conclusion;
+
+      const r = acp.resumen;
+      document.getElementById('res-cards').innerHTML = `
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <p class="text-[11px] text-slate-500">Observaciones</p>
+          <p class="text-lg font-extrabold text-slate-900">${r.n_observaciones}</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <p class="text-[11px] text-slate-500">Variables orig.</p>
+          <p class="text-lg font-extrabold text-slate-900">${r.n_variables}</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <p class="text-[11px] text-slate-500">Componentes</p>
+          <p class="text-lg font-extrabold text-brand-600">${r.n_componentes}</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <p class="text-[11px] text-slate-500">Varianza Acum.</p>
+          <p class="text-lg font-extrabold text-emerald-600">${r.varianza_acumulada_porcentaje}%</p>
+        </div>
+      `;
+
+      const cps = Object.keys(r.varianza_explicada_ratio);
+
+      // Tabla Varianza
+      document.getElementById('tabla-varianza').innerHTML = `
+        <thead class="bg-slate-100 text-slate-700">
+          <tr>
+            <th class="px-3 py-2">Componente</th>
+            <th class="px-3 py-2">Autovalor</th>
+            <th class="px-3 py-2">Varianza (Ratio)</th>
+            <th class="px-3 py-2">Varianza (%)</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-200">
+          ${cps.map(cp => `
+            <tr>
+              <td class="px-3 py-2 font-bold text-brand-700">${cp}</td>
+              <td class="px-3 py-2">${r.autovalores[cp]}</td>
+              <td class="px-3 py-2">${r.varianza_explicada_ratio[cp]}</td>
+              <td class="px-3 py-2 font-semibold">${r.varianza_explicada_porcentaje[cp]}%</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      `;
+
+      // Tabla Cargas
+      const variables = Object.keys(acp.cargas[cps[0]]);
+      document.getElementById('tabla-cargas').innerHTML = `
+        <thead class="bg-slate-100 text-slate-700">
+          <tr>
+            <th class="px-3 py-2">Variable</th>
+            ${cps.map(cp => `<th class="px-3 py-2">${cp}</th>`).join('')}
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-200">
+          ${variables.map(v => `
+            <tr>
+              <td class="px-3 py-2 font-semibold text-slate-800">${v}</td>
+              ${cps.map(cp => `<td class="px-3 py-2">${acp.cargas[cp][v]}</td>`).join('')}
+            </tr>
+          `).join('')}
+        </tbody>
+      `;
+
+      // Tabla Scores
+      document.getElementById('tabla-scores').innerHTML = `
+        <thead class="bg-slate-100 text-slate-700">
+          <tr>
+            <th class="px-3 py-2">Observación (ID)</th>
+            ${cps.map(cp => `<th class="px-3 py-2">${cp}</th>`).join('')}
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-200">
+          ${acp.scores.map(fila => `
+            <tr>
+              <td class="px-3 py-2 font-semibold text-slate-800">${fila.id}</td>
+              ${cps.map(cp => `<td class="px-3 py-2">${fila.componentes[cp]}</td>`).join('')}
+            </tr>
+          `).join('')}
+        </tbody>
+      `;
+    }
+
+    // --- Historial ---
+    async function cargarHistorial() {
+      try {
+        const data = await apiFetch('/api/acp/historial');
+        cacheHistorial = data.resultados.analisis;
+        document.getElementById('historial-subtitulo').textContent =
+          usuarioActual.rol === 'Administrador'
+            ? 'Vista Administrador: mostrando todos los análisis registrados en el sistema.'
+            : 'Vista Usuario: mostrando únicamente tus propios análisis ejecutados.';
+
+        const tbody = document.getElementById('tbody-historial');
+        if (!cacheHistorial.length) {
+          tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-6 text-center text-slate-400">No hay análisis registrados todavía.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = cacheHistorial.map((item, idx) => `
+          <tr>
+            <td class="px-4 py-2.5 font-bold">#${item.id}</td>
+            <td class="px-4 py-2.5">${item.titulo || 'Sin título'}</td>
+            <td class="px-4 py-2.5">${item.email}</td>
+            <td class="px-4 py-2.5">${item.fecha_ejecucion}</td>
+            <td class="px-4 py-2.5 font-semibold text-emerald-700">${item.resultados?.resumen?.varianza_acumulada_porcentaje ?? '-'}%</td>
+            <td class="px-4 py-2.5 flex gap-2">
+              <button onclick="verDesdeHistorial(${idx})" class="px-2.5 py-1 rounded-lg bg-brand-50 text-brand-700 hover:bg-brand-100 font-semibold">
+                Ver
+              </button>
+              <button onclick="eliminarHistorial(${item.id})" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 font-semibold">
+                Eliminar
+              </button>
+            </td>
+          </tr>
+        `).join('');
+      } catch (_) {}
+    }
+
+    function verDesdeHistorial(idx) {
+      const item = cacheHistorial[idx];
+      if (!item) return;
+      cambiarTab('acp');
+      renderizarResultadosACP(item.resultados, item.id);
+    }
+
+    async function eliminarHistorial(id) {
+      try {
+        const data = await apiFetch(`/api/acp/historial/${id}`, { method: 'DELETE' });
+        mostrarAlerta('success', data.mensaje);
+        cargarHistorial();
+      } catch (_) {}
+    }
+
+    // --- Usuarios (Admin) ---
+    async function cargarUsuarios() {
+      try {
+        const data = await apiFetch('/usuarios');
+        const tbody = document.getElementById('tbody-usuarios');
+        tbody.innerHTML = data.resultados.usuarios.map(u => `
+          <tr>
+            <td class="px-3 py-2 font-bold">${u.id}</td>
+            <td class="px-3 py-2">${u.username}</td>
+            <td class="px-3 py-2">${u.email}</td>
+            <td class="px-3 py-2">${u.Nombres} ${u.Apellidos}</td>
+            <td class="px-3 py-2">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${u.rol === 'Administrador' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700'}">
+                ${u.rol}
+              </span>
+            </td>
+            <td class="px-3 py-2 flex gap-1.5">
+              <button onclick="cambiarRolUsuario(${u.id}, '${u.rol === 'Administrador' ? 'Usuario' : 'Administrador'}')"
+                class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 font-medium">
+                Cambiar Rol
+              </button>
+              ${u.id !== usuarioActual.id ? `
+                <button onclick="eliminarUsuario(${u.id})" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 font-medium">
+                  Eliminar
+                </button>` : ''}
+            </td>
+          </tr>
+        `).join('');
+      } catch (_) {}
+    }
+
+    document.getElementById('form-nuevo-usuario').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      ocultarAlerta();
+      const payload = {
+        username: document.getElementById('usr-username').value.trim(),
+        email: document.getElementById('usr-email').value.trim(),
+        Nombres: document.getElementById('usr-nombres').value.trim(),
+        Apellidos: document.getElementById('usr-apellidos').value.trim(),
+        psw: document.getElementById('usr-psw').value,
+        rol: document.getElementById('usr-rol').value,
+      };
+      try {
+        const data = await apiFetch('/usuarios', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        });
+        e.target.reset();
+        mostrarAlerta('success', data.mensaje);
+        cargarUsuarios();
+      } catch (_) {}
+    });
+
+    async function cambiarRolUsuario(id, nuevoRol) {
+      try {
+        const data = await apiFetch(`/usuarios/${id}`, {
+          method: 'PUT',
+          body: JSON.stringify({ rol: nuevoRol }),
+        });
+        mostrarAlerta('success', data.mensaje);
+        cargarUsuarios();
+      } catch (_) {}
+    }
+
+    async function eliminarUsuario(id) {
+      try {
+        const data = await apiFetch(`/usuarios/${id}`, { method: 'DELETE' });
+        mostrarAlerta('success', data.mensaje);
+        cargarUsuarios();
+      } catch (_) {}
+    }
+
+    // --- Inicialización ---
+    cargarEjemploFincas();
+    if (tokenJWT && usuarioActual) {
+      iniciarInterfazAutenticada();
+    }
+  </script>
+</body>
+</html>
